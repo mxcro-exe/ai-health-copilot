@@ -1,225 +1,139 @@
-<div align="center">
+<div align="left">
 
-<img src="assets/banner.svg" alt="AarogyaAI: Multilingual AI Health Records Copilot" width="100%">
+<img src="assets/banner.svg" alt="AarogyaAI Copilot: Multilingual Clinical Record Decoder and Safety Engine" width="100%">
 
-<br>
+<br><br>
 
-**Multilingual clinical health records copilot for OCR extraction, deterministic lab flagging, and ABDM-ready FHIR R4 bundles.**
-
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.111%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![FHIR R4](https://img.shields.io/badge/ABDM-FHIR_R4-E11D48?style=for-the-badge)
-
-[**💡 Overview**](#-overview) &nbsp;•&nbsp; [**🔄 Workflow**](#-clinical-workflow) &nbsp;•&nbsp; [**✨ Features**](#-features) &nbsp;•&nbsp; [**🚀 Quick Start**](#-quick-start) &nbsp;•&nbsp; [**🧩 Architecture**](#-architecture)
+[![Backend Tests](https://img.shields.io/badge/Backend_Pytest-10_Modules-0F766E?style=flat-square&logo=pytest&logoColor=white)](final/praveen/backend/tests/)
+[![AI Engine Tests](https://img.shields.io/badge/AI_Engine_Pytest-12_Modules-0284C7?style=flat-square&logo=python&logoColor=white)](final/yogesh/healthcare_copilot_AI-Engine-main/tests/)
+[![Frontend](https://img.shields.io/badge/React_19_+_TypeScript-Vite_8-1E293B?style=flat-square&logo=react&logoColor=61DAFB)](final/naveen/hi-main/hi-main/frontend/package.json)
+[![Standard](https://img.shields.io/badge/ABDM-FHIR_R4_Bundle-7C3AED?style=flat-square)](final/praveen/backend/app/services/fhir/)
+[![Languages](https://img.shields.io/badge/Languages-EN_%7C_தமிழ்_%7C_हिन्दी-EA580C?style=flat-square)](final/naveen/hi-main/hi-main/frontend/src/i18n/)
 
 </div>
 
----
-
-## 💡 Overview
-
-**AarogyaAI** converts lab reports, handwritten prescriptions, and hospital discharge summaries into structured, verified clinical timelines across **English**, **தமிழ் (Tamil)**, and **हिन्दी (Hindi)**.
-
-Inside [`final/`](final), the workspace connects three subsystems: a FastAPI + SQLite backend ([`final/praveen/backend`](final/praveen/backend)), a Python OCR/LLM extraction and clinical rules engine ([`final/yogesh/healthcare_copilot_AI-Engine-main`](final/yogesh/healthcare_copilot_AI-Engine-main)), and a React 19 + TypeScript portal ([`final/naveen/hi-main/hi-main/frontend`](final/naveen/hi-main/hi-main/frontend)).
-
-> [!NOTE]
-> `USE_MOCK_AI=true` is enabled by default in [`final/.env.example`](final/.env.example) and [`final/start_backend.ps1`](final/start_backend.ps1) so the full stack can be evaluated offline without API keys. ABHA linking, hospital login, and sample mode are local demonstrations (see [`final/QA_REPORT.md`](final/QA_REPORT.md)).
+> **Clinical Case Study & Multi-Team Copilot** — Decodes handwritten/printed prescriptions, lab panels, and discharge summaries into **ABDM FHIR R4** bundles, checks drug-drug interactions (`ddi_rules.json`), maps **Jan Aushadhi** affordable generics (`jan_aushadhi.csv`), and translates plain-language patient guidance across **English, Tamil (`தமிழ்`), and Hindi (`हिन्दी`)**.
 
 ---
 
-## 🔄 Clinical Workflow
+## Clinical Processing Sequence (`final/`)
 
 ```mermaid
-flowchart LR
-    A(["📄 Upload PDF or Image"]) --> B(["🔍 SHA-256 Dedupe and Save"]) --> C(["🤖 Gemini Vision or Tesseract OCR"]) --> D(["⚖️ LOINC Flags and NLEM Match"]) --> E(["✅ User Verify and Confirm"]) --> F(["📊 Timeline, Trends and FHIR R4"])
-    classDef blue fill:#2563eb,stroke:#93c5fd,color:#fff
-    classDef violet fill:#7c3aed,stroke:#c4b5fd,color:#fff
-    classDef teal fill:#0f766e,stroke:#5eead4,color:#fff
-    classDef amber fill:#d97706,stroke:#fcd34d,color:#fff
-    class A,B blue
-    class C,D violet
-    class E amber
-    class F teal
+sequenceDiagram
+    autonumber
+    actor P as Patient / Caregiver
+    participant UI as React 19 Portal (Naveen)
+    participant API as FastAPI Core (Praveen)
+    participant AI as Clinical AI Engine (Yogesh)
+    participant FHIR as ABDM FHIR R4 + Safety
+
+    P->>UI: Upload Prescription / Lab PDF or Image
+    UI->>API: POST multipart document (/api/records)
+    API->>AI: OCR + Gemini Vision Extraction (ocr.py / extract.py)
+    AI->>AI: Normalize units, reference_ranges.json & ICD-10
+    AI->>FHIR: Run ddi_rules.json + jan_aushadhi.csv + FHIR R4 bundle
+    FHIR-->>API: Return structured diagnoses, flags & safety alerts
+    API-->>UI: Persist SQLite record & render Summary / Timeline / Trends
+    UI-->>P: Plain-language EN / தமிழ் / हिन्दी brief + Emergency SOS
 ```
 
 ---
 
-## ✨ Features
+## Three-Subsystem Engineering Matrix
 
 <table>
 <tr>
-<td width="50%" valign="top">
-
-#### 📄 Multimodal Clinical Extraction
-Ingests PDF, JPG, PNG, and WebP files via PyMuPDF, `pdf2image`, Tesseract OCR (`eng` + `tam`), and Google Gemini Vision (`ai_engine`), with SHA-256 upload deduplication and draft error recovery.
-
-</td>
-<td width="50%" valign="top">
-
-#### ⚖️ Deterministic Lab Flagging
-Abnormal flags (`HIGH`, `LOW`, `NORMAL`, `UNKNOWN`) are computed strictly in Python against 70+ LOINC-indexed intervals (`reference_ranges.json`) and test aliases (`aliases.json`)—never LLM-guessed.
-
-</td>
+<th width="33%" align="left">1. Clinical AI Engine (Yogesh)</th>
+<th width="33%" align="left">2. Backend & FHIR Core (Praveen)</th>
+<th width="34%" align="left">3. Patient Portal UI (Naveen)</th>
 </tr>
 <tr>
-<td width="50%" valign="top">
+<td valign="top">
 
-#### 💊 Brand Catalog & Duplicate Alerts
-Resolves 360+ Indian brand formulations (`brands.csv`), screens for duplicate active ingredients across prescriptions, and includes Jan Aushadhi pricing data (`jan_aushadhi.csv`) plus DDI rules (`ddi_rules.json`) in the standalone engine.
+Located in `final/yogesh/healthcare_copilot_AI-Engine-main/ai_engine/`
 
-</td>
-<td width="50%" valign="top">
-
-#### 🌐 Trilingual UI & Voice Copilot
-Full UI localization in English (`en`), Tamil (`ta`), and Hindi (`hi`) (`src/i18n/`), regenerated deterministic patient summaries on confirmation, and optional `gTTS` / browser speech synthesis.
+- **Extraction & OCR:** `ocr.py`, `extract.py`, `cache.py`, `privacy.py`
+- **Clinical Reasoning:** `ddi_rules.json`, `interactions.py`, `dosage.py`, `crosscheck.py`, `flags.py`
+- **Catalogs & Coding:** `icd10.json`, `reference_ranges.json`, `brands.csv`, `jan_aushadhi.csv`, `affordability.py`
+- **Output & Voice:** `fhir.py`, `summarize.py`, `voice.py`
 
 </td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<td valign="top">
 
-#### 📈 Timeline, Trends & Visit Prep
-Tracks longitudinal biomarkers with Recharts (`Trends.tsx`), compares reports (`Compare.tsx`), compiles a 1-page Doctor Visit Brief (`DoctorPrep.tsx`), and renders an offline Emergency Card (`Emergency.tsx`).
+Located in `final/praveen/backend/app/`
+
+- **API Routers:** `records.py`, `profiles.py`, `fhir.py`, `ask.py`, `abha.py`, `upload_ui.py`
+- **FHIR Builders:** `services/fhir/` (`condition.py`, `diagnostic_report.py`, etc.)
+- **Alert Rules:** `services/alerts/duplicate_generic.py` & interaction checks
+- **Persistence:** SQLAlchemy ORM + SQLite + `/uploads` storage
 
 </td>
-<td width="50%" valign="top">
+<td valign="top">
 
-#### 🏥 ABDM FHIR R4 & Grounded Q&A
-Serializes records into HL7 FHIR R4 Collection Bundles (`Patient`, `DiagnosticReport`, `Observation`, `MedicationRequest`, `Condition`), simulates 14-digit ABHA linking, and answers questions over confirmed records via `/api/profiles/{id}/ask`.
+Located in `final/naveen/hi-main/hi-main/frontend/src/`
+
+- **14 Screens (`screens/`):** `LoginScreen`, `Upload`, `Verify`, `Summary`, `Timeline`, `Medicines`, `Trends`, `Compare`, `Alerts`, `Ask`, `DoctorPrep`, `Abha`, `Emergency`, `Settings`
+- **Visualization:** `recharts` biomarker trend charts
+- **Multilingual UI:** `i18n/` (`en`, `ta`, `hi`) + floating `AiCopilotWidget`
 
 </td>
 </tr>
 </table>
 
-### 📡 Core API Endpoints
-
-| Method | Endpoint | Purpose |
-| :-: | --- | --- |
-| `GET` | `/api/health` | API version, schema version, AI mode (`mock` / `real`), and feature flags |
-| `GET` / `POST` | `/api/profiles` | List or create patient and family profiles |
-| `POST` | `/api/profiles/{id}/records` | Upload medical document for extraction (rate-limited via `slowapi`) |
-| `GET` / `PUT` | `/api/records/{id}` | Retrieve parsed JSON or confirm/correct clinical fields |
-| `GET` | `/api/records/{id}/fhir` | Export standardized FHIR R4 Bundle JSON (ABDM-ready structure) |
-| `GET` | `/api/profiles/{id}/timeline` | Chronological patient records with extracted medicines and tests |
-| `GET` | `/api/profiles/{id}/trends?test=HbA1c` | Longitudinal biomarker series with unit-consistency check |
-| `GET` | `/api/profiles/{id}/alerts` | Duplicate generic drug and abnormal lab alerts |
-| `POST` | `/api/profiles/{id}/ask` | Grounded Q&A over confirmed patient records |
-| `POST` | `/api/profiles/{id}/abha/link` | Mock 14-digit ABHA ID validation and linking (`mock: true`) |
-
 ---
 
-## 🚀 Quick Start
-
-### 1️⃣ Prerequisites
-- **Python 3.11+** and **Node.js 20+ / npm**
-- Optional for live LLM extraction: configure `LLM_PROVIDER`, `LLM_API_KEY`, and `LLM_MODEL` in `final/praveen/backend/.env`
-
-### 2️⃣ Local Setup & Launch
+## Deployment & Local Execution
 
 <details open>
-<summary><b>🪟 Windows (Virtualenv + PowerShell / Batch Launchers)</b></summary>
+<summary><b>Option A — Docker Compose Stack (`final/docker-compose.yml`)</b></summary>
 
-<br>
-
-```powershell
-cd final
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-cd naveen\hi-main\hi-main\frontend
-npm install
-cd ..\..\..\..
-.\start_all.bat
+```bash
+git clone https://github.com/mxcro-exe/ai-health-copilot.git
+cd ai-health-copilot/final
+cp .env.example .env
+docker-compose up -d --build
+# Frontend Nginx: http://localhost:5173  |  Backend FastAPI: http://localhost:8000/api/health
 ```
-
-- **Frontend UI:** `http://127.0.0.1:5173` (Vite proxies `/api` to `http://127.0.0.1:8000`)
-- **Backend API & Swagger Docs:** `http://127.0.0.1:8000/docs`
-- To switch from mock mode to live extraction: `.\start_backend.ps1 -RealAI`
 
 </details>
 
 <details>
-<summary><b>🐳 Docker Compose & Standalone AI Engine CLI</b></summary>
+<summary><b>Option B — One-Click Windows Launcher (`final/start_all.bat`) or Manual Run</b></summary>
 
-<br>
-
-```bash
-# Multi-container stack (Backend :8000 + Nginx Frontend :5173)
+```powershell
+# Windows 1-click launcher
 cd final
-docker compose up --build -d
+.\start_all.bat
 
-# Standalone AI engine CLI (inside final/yogesh/healthcare_copilot_AI-Engine-main)
-python -m ai_engine.cli samples/lab1.jpg
-python -m ai_engine.cli samples/discharge1.pdf --mime application/pdf
+# Or manual two-terminal launch:
+# Terminal 1 (Backend :8000)
+cd final/praveen/backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 (Frontend :5173)
+cd final/naveen/hi-main/hi-main/frontend
+npm install && npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
 </details>
-
-### 🧪 Verification Scripts
-
-```powershell
-# Run backend, AI engine, and frontend test/lint/build checks
-.\final\qa\run_checks.ps1
-```
 
 ---
 
-## 🧩 Architecture
-
-```mermaid
-flowchart LR
-    UI["💻 React 19 + Vite UI (:5173)"] <-->|"REST /api proxy or Nginx"| API["⚡ FastAPI Gateway (:8000)"]
-    API <--> PIPE["🧠 Pipeline and Validators"]
-    PIPE <--> DB[("🗄️ SQLite + Uploads")]
-    PIPE <--> ENG["🔬 ai_engine (OCR, Gemini, LOINC, Brands)"]
-    API --> FHIR["🏥 FHIR R4 and Mock ABHA"]
-    API --> ASK["💬 Grounded Ask, Trends and Alerts"]
-    classDef ui fill:#2563eb,stroke:#93c5fd,color:#fff
-    classDef core fill:#7c3aed,stroke:#c4b5fd,color:#fff
-    classDef data fill:#0f766e,stroke:#5eead4,color:#fff
-    classDef ext fill:#d97706,stroke:#fcd34d,color:#fff
-    class UI,API ui
-    class PIPE,ENG core
-    class DB data
-    class FHIR,ASK ext
-```
-
 <details>
-<summary><b>📁 Project Structure</b></summary>
-
-<br>
+<summary><b>Verified Repository Structure (`final/`)</b></summary>
 
 ```text
 ai-health-copilot/
-├── assets/
-│   └── banner.svg                               # Repository SVG header banner
-├── render.yaml                                  # Root Render blueprint (backend + static site)
-├── README.md                                    # Master repository documentation
-└── final/
-    ├── .env.example                             # Default runtime config (USE_MOCK_AI=true)
-    ├── docker-compose.yml                       # Multi-container stack (backend + frontend)
-    ├── Dockerfile.backend                       # Python 3.11 + Tesseract OCR container
-    ├── requirements.txt                         # Combined backend + AI engine Python deps
-    ├── start_all.bat / start_all.ps1            # Unified local startup scripts
-    ├── start_backend.ps1 / start_frontend.ps1   # Individual service launchers
-    ├── test_prescription.py                     # Multipart upload verification script
-    ├── QA_REPORT.md / README_INTEGRATION.md     # Integration notes & verification status
-    ├── qa/run_checks.ps1                        # Automated pytest + npm test/lint/build runner
-    ├── praveen/backend/                         # FastAPI app, SQLAlchemy models, FHIR, routers & tests
-    ├── yogesh/healthcare_copilot_AI-Engine-main/# OCR, Gemini pipeline, LOINC/NLEM catalogs, Streamlit UI & tests
-    └── naveen/hi-main/hi-main/frontend/         # React 19 + TypeScript + Tailwind SPA, Nginx config & tests
+├── assets/banner.svg                       # ECG & clinical card hero artwork
+├── final/
+│   ├── docker-compose.yml                  # Backend (:8000) + Frontend (:5173) orchestration
+│   ├── Dockerfile.backend & render.yaml    # Container & Render cloud deploy specs
+│   ├── start_all.bat & start_all.ps1       # Windows full-stack launchers
+│   ├── praveen/backend/                    # FastAPI app, FHIR services, 10 test modules
+│   ├── yogesh/healthcare_copilot_AI-Engine-main/  # 24 clinical AI modules + 12 test modules
+│   ├── naveen/hi-main/hi-main/frontend/    # React 19 SPA (14 screens, contract tests)
+│   └── qa/ & QA_REPORT.md                  # Integration verification reports
+└── render.yaml
 ```
 
 </details>
-
----
-
-<div align="center">
-
-> ⚠️ **Medical Disclaimer:** AarogyaAI provides assistive document organization and plain-language explanations. It is **not** a medical device or a substitute for professional clinical judgment.
-
-</div>
